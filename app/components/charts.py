@@ -50,8 +50,8 @@ def grafico_ritmo_vueltas(
     )
     fig.update_layout(
         hovermode="x unified",
-        margin=dict(l=12, r=12, t=78, b=36),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="", font=dict(size=11)),
+        margin=dict(l=12, r=16, t=48, b=85),
+        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="left", x=0, title_text="", font=dict(size=11)),
         xaxis=dict(fixedrange=True),
         yaxis=dict(fixedrange=True),
     )
@@ -78,8 +78,8 @@ def grafico_degradacion_stints(degradacion: list[dict]) -> go.Figure:
         },
     )
     fig.update_layout(
-        margin=dict(l=12, r=12, t=78, b=36),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="", font=dict(size=11)),
+        margin=dict(l=12, r=16, t=48, b=85),
+        legend=dict(orientation="h", yanchor="top", y=-0.25, xanchor="left", x=0, title_text="", font=dict(size=11)),
         xaxis=dict(fixedrange=True),
         yaxis=dict(fixedrange=True),
     )
@@ -196,8 +196,8 @@ def grafico_stints_pirelli(laps_df: pd.DataFrame) -> go.Figure:
         xaxis_title="Número de Vuelta",
         yaxis_title="Piloto",
         height=max(420, int(stints[col_p].nunique()) * 26),
-        margin=dict(t=85, r=16, l=12),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="", font=dict(size=11)),
+        margin=dict(t=48, r=16, l=12, b=75),
+        legend=dict(orientation="h", yanchor="top", y=-0.14, xanchor="left", x=0, title_text="", font=dict(size=11)),
         xaxis=dict(fixedrange=True),
         yaxis=dict(fixedrange=True),
     )

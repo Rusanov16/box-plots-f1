@@ -37,7 +37,7 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
     pilotos_disp = sorted(laps_df[col_p].dropna().astype(str).unique().tolist()) if col_p in laps_df.columns else []
     default_p = pilotos_disp[:5] if len(pilotos_disp) > 5 else pilotos_disp
     sel_pilotos = st.multiselect(
-        "Pilotos visibles en el gráfico (Top 5 por defecto para mejor lectura en móvil)",
+        "Pilotos en el gráfico",
         options=pilotos_disp,
         default=default_p,
     )
