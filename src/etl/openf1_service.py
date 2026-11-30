@@ -236,3 +236,20 @@ def extraer_mapa_calor_openf1(
         direction="nearest",
     )
     return merged.dropna(subset=["x", "y", "speed"]).reset_index(drop=True)
+
+
+def extraer_pit_stops_openf1(session_key: int) -> pd.DataFrame:
+    """Descarga paradas en boxes (`/v1/pit`) para una sesión de OpenF1."""
+    url = f"{OPENF1_BASE_URL}/pit?session_key={int(session_key)}"
+    resp = requests.get(url, timeout=15)
+    if resp.status_code == 404:
+        return pd.DataFrame()
+    resp.raise_for_status()
+    df = pd.DataFrame(resp.json())
+    if df.empty or "pit_duration" not in df.columns:
+        return pd.DataFrame()
+    df["pit_duration"] = pd.to_numeric(df["pit_duration"], errors="coerce")
+    df["lap_number"] = pd.to_numeric(df.get("lap_number"), errors="coerce")
+    df["driver_number"] = pd.to_numeric(df.get("driver_number"), errors="coerce")
+    df = df[df["pit_duration"].notna() & (df["pit_duration"] > 1.5) & (df["pit_duration"] < 60.0)]
+    return df.sort_values("pit_duration").reset_index(drop=True)

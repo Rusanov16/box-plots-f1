@@ -47,7 +47,9 @@ render_crt_header(
     subtitulo="Cobertura geográfica histórica (1950–2026) y expedientes de leyendas FIA.",
 )
 
-tab_mapa, tab_fama = st.tabs(["🌍 Mapa Mundial de Circuitos (1950–2026)", "🏛️ Salón de la Fama / Perfil de Piloto"])
+tab_mapa, tab_fama, tab_records = st.tabs(
+    ["🌍 Mapa Mundial de Circuitos (1950–2026)", "🏛️ Salón de la Fama / Perfil de Piloto", "🏅 Récords Históricos"]
+)
 
 @st.cache_data(ttl=24 * 3600, show_spinner=False)
 def _cargar_circuitos_mundo() -> pd.DataFrame:
@@ -378,3 +380,31 @@ with tab_fama:
             width="stretch",
             hide_index=True,
         )
+
+with tab_records:
+    st.subheader("Muro de Récords Históricos de la Fórmula 1 (1950–2026)")
+    RECORDS_F1 = [
+        ("MÁS TÍTULOS MUNDIALES", "7 Títulos", "Michael Schumacher / Lewis Hamilton", "1994–2004 · 2008–2020"),
+        ("MÁS VICTORIAS EN GRANDES PREMIOS", "105 Victorias", "Lewis Hamilton", "McLaren & Mercedes (2007–2024)"),
+        ("MÁS POLE POSITIONS", "104 Poles", "Lewis Hamilton", "Récord absoluto a una vuelta"),
+        ("MÁS VICTORIAS CONSECUTIVAS", "10 Seguidas", "Max Verstappen", "Miami 2023 – Monza 2023 (Red Bull RB19)"),
+        ("GANADOR MÁS JOVEN", "18 años, 228 días", "Max Verstappen", "GP de España 2016 (Red Bull)"),
+        ("CAMPEÓN MUNDIAL MÁS JOVEN", "23 años, 134 días", "Sebastian Vettel", "Temporada 2010 (Red Bull RB6)"),
+        ("MAYOR REMONTADA A VICTORIA", "P22 → P1 (+21 pos)", "John Watson", "GP de EE. UU. Oeste 1983 (Long Beach · McLaren)"),
+        ("PIT STOP MÁS RÁPIDO", "1.80 segundos", "McLaren F1 Team", "GP de Qatar 2023 (Lando Norris)"),
+        ("MAYOR % VICTORIAS EN 1 TEMPORADA", "95.45% (21/22)", "Red Bull Racing (RB19)", "Temporada 2023 · Récord absoluto"),
+        ("MÁS GRANDES PREMIOS DISPUTADOS", "400+ Carreras", "Fernando Alonso", "Debut en Australia 2001 (Minardi)"),
+    ]
+    for i in range(0, len(RECORDS_F1), 2):
+        cols_r = st.columns(2)
+        for col_r, (cat, valor, titular, detalle) in zip(cols_r, RECORDS_F1[i : i + 2]):
+            col_r.markdown(
+                f'<div style="background:#FFFFFF; border:1px solid rgba(28,28,28,0.14); border-top:3px solid #E11D24; '
+                f'border-radius:8px; padding:16px 18px; margin-bottom:12px;">'
+                f'<div style="font-family:\'IBM Plex Mono\',monospace; font-size:0.7rem; color:#5A564E; letter-spacing:0.08em;">{cat}</div>'
+                f'<div style="font-family:\'Plus Jakarta Sans\',sans-serif; font-size:1.55rem; font-weight:800; color:#1C1C1C; margin:4px 0;">{valor}</div>'
+                f'<div style="font-family:\'Plus Jakarta Sans\',sans-serif; font-size:0.95rem; font-weight:700; color:#E11D24;">{titular}</div>'
+                f'<div style="font-family:\'IBM Plex Mono\',monospace; font-size:0.74rem; color:#5A564E; margin-top:4px;">{detalle}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )

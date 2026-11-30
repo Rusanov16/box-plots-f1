@@ -221,4 +221,4 @@ with tab1:
 with tab2:
     render_comparativa_circuito(laps_activas, metadata=metadata_activa)
 with tab3:
-    render_estrategia_neumaticos(laps_activas)
+    render_estrategia_neumaticos(laps_activas, metadata=metadata_activa)
