@@ -23,6 +23,7 @@ from components.theme import (
 from tabs.comparativa_circuito import render_comparativa_circuito
 from tabs.estrategia_neumaticos import render_estrategia_neumaticos
 from tabs.resumen_sesion import render_resumen_sesion
+from src.etl.extractor import listar_calendario_ergast
 from src.etl.openf1_service import extraer_sesion_openf1, listar_sesiones_openf1
 from src.etl.transformer import transformar_vueltas
 
@@ -65,9 +66,56 @@ def _agrupar_por_gp(sesiones: list[dict]) -> dict[str, list[dict]]:
     return grupos
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def _proximo_gp_info() -> dict | None:
+    """Devuelve el próximo Gran Premio del calendario actual (o el cierre de temporada)."""
+    from datetime import date
+
+    hoy = date.today()
+    for anio_cal in (hoy.year, hoy.year + 1):
+        try:
+            cal = listar_calendario_ergast(anio_cal)
+        except Exception:
+            continue
+        if cal is None or cal.empty or "raceDate" not in cal.columns:
+            continue
+        fechas = pd.to_datetime(cal["raceDate"], errors="coerce").dt.date
+        futuras = cal[fechas >= hoy].copy()
+        if not futuras.empty:
+            futuras["_f"] = fechas[fechas >= hoy]
+            fila = futuras.sort_values("_f").iloc[0]
+            dias = (fila["_f"] - hoy).days
+            return {
+                "gp": str(fila.get("raceName", "")),
+                "circuito": str(fila.get("circuitName", "")),
+                "pais": str(fila.get("country", "")),
+                "ronda": int(fila.get("round", 0)),
+                "fecha": fila["_f"].strftime("%d %b %Y"),
+                "dias": dias,
+                "anio": anio_cal,
+            }
+    return None
+
+
 inject_editorial_theme()
-render_blueprint_banner(titulo="BOX PLOTS F1 — TRAZANDO LA PISTA")
+render_blueprint_banner(titulo="BOX PLOTS F1")
 render_racer_hero(headline="CADA SEGUNDO CUENTA · 1950–2026")
+
+_prox = _proximo_gp_info()
+if _prox:
+    _cuenta = "¡HOY ES CARRERA!" if _prox["dias"] == 0 else f"EN {_prox['dias']} DÍAS"
+    st.markdown(
+        f'<div style="background:#FFFFFF; border:1px solid rgba(28,28,28,0.14); border-left:4px solid #E11D24; '
+        f'border-radius:8px; padding:10px 16px; margin:10px 0 14px 0; display:flex; justify-content:space-between; '
+        f'align-items:center; flex-wrap:wrap; gap:8px;">'
+        f'<span style="font-family:\'Plus Jakarta Sans\',sans-serif; font-size:0.9rem; color:#1C1C1C;">'
+        f'<strong style="color:#E11D24;">PRÓXIMO GP:</strong> {_prox["gp"]} ({_prox["anio"]} · R{_prox["ronda"]}) '
+        f'· <span style="color:#5A564E;">{_prox["circuito"]}, {_prox["pais"]}</span></span>'
+        f'<span style="font-family:\'IBM Plex Mono\',monospace; font-size:0.78rem; font-weight:700; '
+        f'background:#1C1C1C; color:#F7F4EC; padding:4px 10px; border-radius:4px;">{_prox["fecha"].upper()} · {_cuenta}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 # ---------------------------------------------------------------------------
 # Selector de sesión (solo OpenF1)
@@ -119,6 +167,41 @@ with st.sidebar:
 laps_activas = st.session_state.get("laps_activas", pd.DataFrame())
 metadata_activa = st.session_state.get("metadata_activa", {})
 etiqueta = st.session_state.get("etiqueta_activa")
+
+# Acceso rápido al selector en móvil (sincronizado con el sidebar)
+if grupos:
+    with st.expander("⚙️ Cambiar Temporada / Gran Premio / Sesión", expanded=False):
+        mc1, mc2, mc3 = st.columns([1, 2, 1.4])
+        m_anio = mc1.selectbox("Temporada", [2026, 2025, 2024, 2023], index=[2026, 2025, 2024, 2023].index(int(anio)), key="mob_anio")
+        try:
+            m_sesiones = _sesiones_temporada(int(m_anio))
+        except Exception:
+            m_sesiones = []
+        m_grupos = _agrupar_por_gp(m_sesiones)
+        if m_grupos:
+            m_gp = mc2.selectbox("Gran Premio", list(m_grupos.keys()), key="mob_gp")
+            m_opc = {
+                _NOMBRE_SESION_ES.get(s.get("session_name", ""), s.get("session_name", "")): s["session_key"]
+                for s in m_grupos[m_gp]
+            }
+            m_noms = list(m_opc.keys())
+            m_ses = mc3.selectbox(
+                "Sesión",
+                m_noms,
+                index=m_noms.index("Carrera") if "Carrera" in m_noms else len(m_noms) - 1,
+                key="mob_ses",
+            )
+            if st.button("▶ Cargar sesión seleccionada", type="primary", key="mob_cargar"):
+                with st.spinner(f"Cargando {m_gp} — {m_ses} {m_anio}..."):
+                    try:
+                        df_norm, metadata, alertas = _sesion_normalizada(int(m_opc[m_ses]))
+                        st.session_state["laps_activas"] = df_norm
+                        st.session_state["metadata_activa"] = metadata
+                        st.session_state["alertas_activas"] = alertas
+                        st.session_state["etiqueta_activa"] = f"{m_gp} — {m_ses} {m_anio}"
+                        st.rerun()
+                    except Exception:
+                        st.error("OpenF1 no respondió correctamente. Prueba de nuevo o elige otra sesión.")
 
 render_crt_header(
     canal="CH 91 · LIVE TIMING" if etiqueta else "CH 91 · SIN SEÑAL",

@@ -58,6 +58,71 @@ def _cargar_vueltas_gp(anio: int, ronda: int, id1: str, id2: str) -> pd.DataFram
     return extraer_vueltas_piloto_ergast(int(anio), int(ronda), [id1, id2])
 
 
+_PILOTOS_ERAS: dict[str, str] = {
+    "Ayrton Senna": "senna",
+    "Alain Prost": "prost",
+    "Michael Schumacher": "michael_schumacher",
+    "Lewis Hamilton": "hamilton",
+    "Max Verstappen": "max_verstappen",
+    "Fernando Alonso": "alonso",
+    "Sebastian Vettel": "vettel",
+    "Juan Manuel Fangio": "fangio",
+    "Niki Lauda": "lauda",
+    "Jim Clark": "clark",
+    "Charles Leclerc": "leclerc",
+    "Lando Norris": "norris",
+}
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False, max_entries=30)
+def _cargar_trayectoria_era(driver_id: str) -> pd.DataFrame:
+    """Agrega victorias, podios y carreras por temporada para comparar trayectorias entre eras."""
+    import time
+    import requests
+
+    filas: list[dict] = []
+    offset = 0
+    while offset < 600:
+        url = f"https://api.jolpi.ca/ergast/f1/drivers/{driver_id}/results.json?limit=100&offset={offset}"
+        data = None
+        for intento in range(1, 4):
+            resp = requests.get(url, timeout=15)
+            if resp.status_code == 429:
+                time.sleep(0.8 * intento)
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            break
+        if not data:
+            break
+        races = data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+        if not races:
+            break
+        for r in races:
+            anio_r = int(r.get("season", 0))
+            res = r.get("Results", [{}])[0]
+            pos = pd.to_numeric(res.get("position"), errors="coerce")
+            filas.append({"anio": anio_r, "victoria": 1 if pos == 1 else 0, "podio": 1 if pd.notna(pos) and pos <= 3 else 0})
+        if len(races) < 100:
+            break
+        offset += 100
+        time.sleep(0.25)
+    if not filas:
+        return pd.DataFrame()
+    df = pd.DataFrame(filas)
+    agg = df.groupby("anio", as_index=False).agg(
+        carreras=("victoria", "count"),
+        victorias=("victoria", "sum"),
+        podios=("podio", "sum"),
+    ).sort_values("anio").reset_index(drop=True)
+    agg["temporada_num"] = range(1, len(agg) + 1)
+    agg["victorias_acum"] = agg["victorias"].cumsum()
+    agg["podios_acum"] = agg["podios"].cumsum()
+    agg["carreras_acum"] = agg["carreras"].cumsum()
+    agg["efectividad_pct"] = (agg["victorias_acum"] / agg["carreras_acum"] * 100.0).round(1)
+    return agg
+
+
 col_sel, col_info = st.columns([1, 3])
 anios_disp = list(range(2026, 1949, -1))
 anio = col_sel.selectbox(
@@ -90,8 +155,13 @@ col_info.markdown(
 )
 
 if df_temp is not None and not df_temp.empty:
-    tab_h2h, tab_fiab, tab_adel = st.tabs(
-        ["⚔️ Duelo Head-to-Head", "🔧 Fiabilidad y Abandonos", "📊 Movilidad en Carrera (Parrilla → Meta)"]
+    tab_h2h, tab_fiab, tab_adel, tab_eras = st.tabs(
+        [
+            "⚔️ Duelo Head-to-Head",
+            "🔧 Fiabilidad y Abandonos",
+            "📊 Movilidad en Carrera (Parrilla → Meta)",
+            "📈 Trayectorias entre Eras",
+        ]
     )
 
     with tab_h2h:
@@ -312,3 +382,62 @@ if df_temp is not None and not df_temp.empty:
                     formato_valor=".2f",
                 )
                 st.plotly_chart(fig_gp, width="stretch")
+
+    with tab_eras:
+        @st.fragment
+        def _render_trayectorias_eras() -> None:
+            st.subheader("Comparador de Trayectorias Históricas")
+            c_e1, c_e2 = st.columns([2, 1])
+            sel_eras = c_e1.multiselect(
+                "Selecciona entre 2 y 4 pilotos",
+                options=list(_PILOTOS_ERAS.keys()),
+                default=["Ayrton Senna", "Michael Schumacher", "Lewis Hamilton", "Max Verstappen"],
+                max_selections=4,
+            )
+            metrica_era = c_e2.selectbox(
+                "Métrica acumulada",
+                ["Victorias acumuladas", "Podios acumulados", "Efectividad (% victorias)"],
+            )
+            col_m = {
+                "Victorias acumuladas": "victorias_acum",
+                "Podios acumulados": "podios_acum",
+                "Efectividad (% victorias)": "efectividad_pct",
+            }[metrica_era]
+            if len(sel_eras) < 2:
+                st.info("Selecciona al menos 2 pilotos para comparar sus trayectorias.")
+            else:
+                frames_era = []
+                with st.spinner("Cargando trayectorias históricas..."):
+                    for nombre in sel_eras:
+                        try:
+                            df_e = _cargar_trayectoria_era(_PILOTOS_ERAS[nombre])
+                            if not df_e.empty:
+                                df_e = df_e.copy()
+                                df_e["Piloto"] = nombre
+                                frames_era.append(df_e)
+                        except Exception:
+                            continue
+                if frames_era:
+                    df_all_eras = pd.concat(frames_era, ignore_index=True)
+                    fig_era = px.line(
+                        df_all_eras,
+                        x="temporada_num",
+                        y=col_m,
+                        color="Piloto",
+                        markers=True,
+                        color_discrete_sequence=[MCLAREN_RED, INK_CHARCOAL, "#277B47", "#1D4ED8"],
+                        title=f"{metrica_era} por año de carrera deportiva",
+                        labels={"temporada_num": "Temporada # en F1", col_m: metrica_era},
+                    )
+                    estilizar_plotly_editorial(fig_era)
+                    fig_era.update_layout(
+                        margin=dict(t=55, b=80, l=12, r=16),
+                        legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="left", x=0, title_text=""),
+                        xaxis=dict(fixedrange=True),
+                        yaxis=dict(fixedrange=True),
+                    )
+                    st.plotly_chart(fig_era, width="stretch", config={"displayModeBar": False, "responsive": True})
+                else:
+                    st.warning("No se pudieron cargar las trayectorias en este momento. Intenta de nuevo en unos segundos.")
+
+        _render_trayectorias_eras()
