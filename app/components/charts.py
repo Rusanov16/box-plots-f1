@@ -70,6 +70,7 @@ def grafico_degradacion_stints(degradacion: list[dict]) -> go.Figure:
         x="etiqueta",
         y="degradacion_s_por_vuelta",
         color="compuesto",
+        color_discrete_map=COLORES_PIRELLI,
         title="Degradación Estimada por Stint (s/vuelta)",
         labels={
             "etiqueta": "Piloto / Stint",

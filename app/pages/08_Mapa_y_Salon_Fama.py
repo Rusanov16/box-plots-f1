@@ -468,7 +468,7 @@ with tab_records:
             orientation="h",
             text="Títulos",
             color_discrete_sequence=[MCLAREN_RED],
-            title="Campeonatos de Pilotos por País",
+            title="Títulos por País",
         )
         estilizar_plotly_editorial(fig_pa)
         fig_pa.update_layout(margin=dict(t=48, b=30, l=10, r=20), xaxis=dict(fixedrange=True), yaxis=dict(fixedrange=True))
@@ -481,7 +481,7 @@ with tab_records:
             orientation="h",
             text="Títulos",
             color_discrete_sequence=["#1C1C1C"],
-            title="Campeonatos de Pilotos por Motorista",
+            title="Títulos por Motorista",
         )
         estilizar_plotly_editorial(fig_mo)
         fig_mo.update_layout(margin=dict(t=48, b=30, l=10, r=20), xaxis=dict(fixedrange=True), yaxis=dict(fixedrange=True))
