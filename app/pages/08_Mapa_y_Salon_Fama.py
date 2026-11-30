@@ -455,7 +455,7 @@ with tab_records:
             {"Motorista": "Ford-Cosworth", "Títulos": 13},
             {"Motorista": "Renault", "Títulos": 11},
             {"Motorista": "Honda / RBPT", "Títulos": 9},
-            {"Motorista": "Climax", "Títulos": 4},
+            {"Motorista": "Coventry Climax", "Títulos": 4},
             {"Motorista": "TAG-Porsche", "Títulos": 3},
             {"Motorista": "Repco", "Títulos": 2},
         ]
