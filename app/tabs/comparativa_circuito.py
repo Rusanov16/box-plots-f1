@@ -81,7 +81,7 @@ def render_comparativa_circuito(laps_df: pd.DataFrame, metadata: dict | None = N
             if mejor is None or pd.isna(mejor.get("LapStartDate")):
                 col_ui.info(f"Sin coordenadas disponibles para {piloto} en esta sesión.")
                 continue
-            with st.spinner(f"Descargando trazado y telemetría de {piloto}..."):
+            with st.spinner(f"Cargando trazado y telemetría de {piloto}..."):
                 try:
                     tel_df = extraer_mapa_calor_openf1(
                         session_key=int(session_key),
