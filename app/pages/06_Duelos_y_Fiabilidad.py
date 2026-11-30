@@ -190,13 +190,18 @@ if df_temp is not None and not df_temp.empty:
         gana_1 = int((ambos["position_1"] < ambos["position_2"]).sum())
         gana_2 = int((ambos["position_2"] < ambos["position_1"]).sum())
 
+        ambos_g = merged.dropna(subset=["grid_1", "grid_2"])
+        ambos_g = ambos_g[(ambos_g["grid_1"] > 0) & (ambos_g["grid_2"] > 0)]
+        qualy_1 = int((ambos_g["grid_1"] < ambos_g["grid_2"]).sum())
+        qualy_2 = int((ambos_g["grid_2"] < ambos_g["grid_1"]).sum())
+
         ap1 = p1.split()[-1] if p1 else p1
         ap2 = p2.split()[-1] if p2 else p2
         m1, m2, m3, m4 = st.columns(4)
         m1.metric(f"Puntos · {ap1}", f"{d1['points'].sum():.1f}")
         m2.metric(f"Puntos · {ap2}", f"{d2['points'].sum():.1f}")
-        m3.metric(f"Carrera H2H · {ap1}", gana_1)
-        m4.metric(f"Carrera H2H · {ap2}", gana_2)
+        m3.metric("Carrera H2H", f"{gana_1} – {gana_2}", help=f"Veces que terminó delante: {ap1} vs {ap2}")
+        m4.metric("Parrilla H2H", f"{qualy_1} – {qualy_2}", help=f"Veces que clasificó delante: {ap1} vs {ap2}")
 
         # Curva acumulada de puntos
         curva = pd.DataFrame(

@@ -28,6 +28,7 @@ from src.etl.extractor import (
     extraer_clasificacion_constructores_ergast,
     extraer_clasificacion_pilotos_ergast,
     extraer_resultados_ergast,
+    extraer_temporada_completa_ergast,
     listar_calendario_ergast,
 )
 
@@ -332,26 +333,72 @@ tab_cars, tab_clasif, tab_gps = st.tabs(
 with tab_cars:
     _render_ficha_monoplaza(int(anio))
 
+_PUNTOS_MODERNOS = {1: 25, 2: 18, 3: 15, 4: 12, 5: 10, 6: 8, 7: 6, 8: 4, 9: 2, 10: 1}
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def _simular_puntuacion_moderna(anio: int) -> pd.DataFrame:
+    """Recalcula el campeonato de pilotos de un año histórico usando 25-18-15-12-10-8-6-4-2-1."""
+    raw = extraer_temporada_completa_ergast(int(anio))
+    if raw is None or raw.empty or "position" not in raw.columns:
+        return pd.DataFrame()
+    df = raw.copy()
+    df["pos_num"] = pd.to_numeric(df["position"], errors="coerce")
+    df["pts_mod"] = df["pos_num"].map(_PUNTOS_MODERNOS).fillna(0).astype(int)
+    df["vic"] = (df["pos_num"] == 1).astype(int)
+    if "givenName" in df.columns and "familyName" in df.columns:
+        df["Piloto"] = (df["givenName"].fillna("") + " " + df["familyName"].fillna("")).str.strip()
+    else:
+        df["Piloto"] = df.get("driverId", "Desconocido").astype(str)
+    agg = (
+        df.groupby("Piloto", as_index=False)
+        .agg(Puntos=("pts_mod", "sum"), Victorias=("vic", "sum"))
+        .sort_values(["Puntos", "Victorias"], ascending=[False, False])
+        .reset_index(drop=True)
+    )
+    agg.insert(0, "Pos", range(1, len(agg) + 1))
+    return agg
+
+
 with tab_clasif:
     st.subheader(f"Campeonato de Pilotos — {anio}")
-    if clasif.empty:
+    simular_mod = False
+    if int(anio) < 2010:
+        simular_mod = st.toggle(
+            "Simular con sistema de puntos actual (25–18–15–12–10–8–6–4–2–1)",
+            value=False,
+            help="Recalcula la clasificación oficial de esta temporada histórica aplicando la escala FIA moderna (sin descartes).",
+        )
+    clasif_vista = clasif
+    if simular_mod:
+        with st.spinner(f"Recalculando {anio} con puntuación moderna..."):
+            df_sim = _simular_puntuacion_moderna(int(anio))
+        if not df_sim.empty:
+            clasif_vista = df_sim
+            camp_real = str(clasif.iloc[0]["Piloto"]) if not clasif.empty and "Piloto" in clasif.columns else ""
+            camp_sim = str(df_sim.iloc[0]["Piloto"])
+            if camp_real and camp_sim != camp_real:
+                st.info(f"Cambio de campeón: con puntuación moderna el título de {anio} habría sido para **{camp_sim}** (en lugar de {camp_real}).")
+            else:
+                st.caption(f"Simulación activa · Con puntuación moderna el campeón de {anio} seguiría siendo **{camp_sim}**.")
+    if clasif_vista.empty:
         st.warning("No se encontró clasificación oficial de pilotos para esta temporada.")
     else:
         c_g, c_t = st.columns([1.15, 1])
         with c_g:
-            if "Puntos" in clasif.columns and "Piloto" in clasif.columns:
+            if "Puntos" in clasif_vista.columns and "Piloto" in clasif_vista.columns:
                 fig = grafico_barras_editorial(
-                    clasif.head(12),
+                    clasif_vista.head(12),
                     categoria_col="Piloto",
                     valor_col="Puntos",
-                    titulo=f"Top 12 Pilotos por Puntos — {anio}",
+                    titulo=f"Top 12 Pilotos por Puntos — {anio}" + (" (Escala Moderna)" if simular_mod else ""),
                     sufijo_texto=" pts",
                     color_lider=MCLAREN_RED,
                     formato_valor=".0f",
                 )
-                st.plotly_chart(fig, width="stretch")
+                st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True})
         with c_t:
-            st.dataframe(clasif, width="stretch", hide_index=True, height=440)
+            st.dataframe(clasif_vista, width="stretch", hide_index=True, height=440)
 
     st.divider()
     st.subheader(f"Campeonato de Constructores — {anio}")
