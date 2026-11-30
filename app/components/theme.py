@@ -423,23 +423,38 @@ def inject_editorial_theme() -> None:
     )
 
 
+def render_sidebar_logo() -> None:
+    """Renderiza el logo de Box Plots F1 en una tarjeta crema limpia arriba del sidebar."""
+    logo_b64 = _img_to_b64(ASSETS_DIR / "logo_boxplots_f1.jpg")
+    if not logo_b64:
+        return
+    st.sidebar.markdown(
+        f'<div style="background:#F7F4EC; border-radius:8px; padding:10px 12px; margin-bottom:14px; '
+        f'border:1px solid rgba(255,255,255,0.12); text-align:center;">'
+        f'<img src="data:image/jpeg;base64,{logo_b64}" alt="Box Plots F1" '
+        f'style="width:100%; max-height:54px; object-fit:contain; mix-blend-mode:multiply; display:block; margin:0 auto;" />'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def render_blueprint_banner(
-    titulo: str = "BOX PLOTS F1 — TRAZANDO LA PISTA",
+    titulo: str = "BOX PLOTS F1",
     subtitulo: str = "76 TEMPORADAS · RESULTADOS, TELEMETRÍA, DUELOS Y ESTRATEGIA",
 ) -> None:
-    """Renderiza el banner editorial con lámina técnica del Ferrari F2002 a la izquierda y título rojo itálica."""
+    """Renderiza el banner editorial con lámina técnica a la izquierda y logo Box Plots F1 a la derecha."""
     img_b64 = _img_to_b64(ASSETS_DIR / "blueprint_f2002.jpg")
     art_style = (
         f"background-image: url('data:image/jpeg;base64,{img_b64}');"
         if img_b64
         else "background: #EFECE2;"
     )
-    sil_b64 = _img_to_b64(ASSETS_DIR / "f1_silhouette.png")
-    f1_logo = (
-        f'<img src="data:image/png;base64,{sil_b64}" alt="F1" '
-        f'style="height: 34px; width: auto; mix-blend-mode: multiply; opacity: 0.92;" />'
-        if sil_b64
-        else ""
+    logo_b64 = _img_to_b64(ASSETS_DIR / "logo_boxplots_f1.png")
+    bloque_marca = (
+        f'<img src="data:image/png;base64,{logo_b64}" alt="{titulo}" '
+        f'style="max-height:78px; width:auto; max-width:100%; display:block; margin:10px 0 12px 0;" />'
+        if logo_b64
+        else f'<div class="blueprint-title">{titulo}</div>'
     )
     st.markdown(
         f"""
@@ -448,9 +463,8 @@ def render_blueprint_banner(
             <div class="blueprint-copy">
                 <div class="blueprint-top-row">
                     <span class="blueprint-kicker">ARCHIVO TÉCNICO · 1950–2026</span>
-                    {f1_logo}
                 </div>
-                <div class="blueprint-title">{titulo}</div>
+                {bloque_marca}
                 <div class="blueprint-meta">
                     <span>{subtitulo}</span>
                     <span>FUENTES: ERGAST / JOLPICA · OPENF1</span>
@@ -506,7 +520,7 @@ def render_racer_hero(
 
 def render_footer(
     firma: str = "RUSSANOV & NINA MOTORSPORT",
-    subtexto: str = "BOX PLOTS F1 · TRAZANDO LA PISTA · OPENF1 & JOLPICA",
+    subtexto: str = "BOX PLOTS F1 · OPENF1 & JOLPICA",
 ) -> None:
     """Renderiza un colofón editorial limpio al pie de la página."""
     st.markdown(
