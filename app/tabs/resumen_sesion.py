@@ -35,7 +35,15 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
     )
     col_p = "id_piloto" if "id_piloto" in laps_df.columns else "Driver"
     pilotos_disp = sorted(laps_df[col_p].dropna().astype(str).unique().tolist()) if col_p in laps_df.columns else []
-    default_p = pilotos_disp[:5] if len(pilotos_disp) > 5 else pilotos_disp
+    default_p = pilotos_disp[:5]
+    if col_p in laps_df.columns and "tiempo_vuelta" in laps_df.columns:
+        tmp = laps_df[[col_p, "tiempo_vuelta"]].copy()
+        tmp["_s"] = pd.to_timedelta(tmp["tiempo_vuelta"], errors="coerce").dt.total_seconds()
+        tmp = tmp[tmp["_s"].notna() & (tmp["_s"] > 0)]
+        if not tmp.empty:
+            top5 = tmp.groupby(col_p)["_s"].median().sort_values().head(5).index.astype(str).tolist()
+            if top5:
+                default_p = top5
     sel_pilotos = st.multiselect(
         "Pilotos en el gráfico",
         options=pilotos_disp,
