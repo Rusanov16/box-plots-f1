@@ -383,6 +383,18 @@ def inject_editorial_theme() -> None:
             gap: 8px;
         }}
         @media (max-width: 780px) {{
+            .block-container {{
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+            }}
+            div[data-baseweb="tab-list"] {{
+                overflow-x: auto !important;
+                white-space: nowrap !important;
+                scrollbar-width: none;
+            }}
+            div[data-testid="stMetricValue"] {{
+                font-size: 1.45rem !important;
+            }}
             .blueprint-banner {{
                 grid-template-columns: 1fr;
             }}

@@ -53,7 +53,7 @@ def render_comparativa_circuito(laps_df: pd.DataFrame, metadata: dict | None = N
         excluir_anomalias=True,
         titulo=f"Comparativa de Ritmo por Vuelta: {p1} vs {p2}",
     )
-    st.plotly_chart(fig_comp, use_container_width=True)
+    st.plotly_chart(fig_comp, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
     # 2. Mapa de Calor del Circuito (vuelta rápida de cada piloto vía OpenF1)
     session_key = (metadata or {}).get("session_key")

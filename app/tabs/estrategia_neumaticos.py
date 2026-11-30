@@ -44,7 +44,7 @@ def render_estrategia_neumaticos(laps_df: pd.DataFrame) -> None:
         )
 
     fig = grafico_degradacion_stints(degradacion)
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True})
     df_deg_vista = pd.DataFrame(degradacion).rename(
         columns={
             "id_piloto": "Piloto",

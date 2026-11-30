@@ -33,5 +33,14 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
         value=True,
         help="Los registros nunca se eliminan; solo se ocultan para analizar ritmo puro.",
     )
-    fig = grafico_ritmo_vueltas(laps_df, excluir_anomalias=excluir)
-    st.plotly_chart(fig, width="stretch")
+    col_p = "id_piloto" if "id_piloto" in laps_df.columns else "Driver"
+    pilotos_disp = sorted(laps_df[col_p].dropna().astype(str).unique().tolist()) if col_p in laps_df.columns else []
+    default_p = pilotos_disp[:5] if len(pilotos_disp) > 5 else pilotos_disp
+    sel_pilotos = st.multiselect(
+        "Pilotos visibles en el gráfico (Top 5 por defecto para mejor lectura en móvil)",
+        options=pilotos_disp,
+        default=default_p,
+    )
+    df_graf = laps_df[laps_df[col_p].astype(str).isin(sel_pilotos)] if sel_pilotos and col_p in laps_df.columns else laps_df
+    fig = grafico_ritmo_vueltas(df_graf, excluir_anomalias=excluir)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True})
