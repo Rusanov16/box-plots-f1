@@ -336,3 +336,56 @@ def grafico_gap_pilotos(laps_df: pd.DataFrame, p1: str, p2: str) -> go.Figure:
         yaxis=dict(fixedrange=True),
     )
     return fig
+
+
+def grafico_cuadrante_consistencia(
+    laps_df: pd.DataFrame,
+    excluir_anomalias: bool = True,
+) -> go.Figure:
+    """Cuadrante de Ritmo Mediano vs. Consistencia (IQR) por piloto."""
+    if laps_df is None or laps_df.empty:
+        return go.Figure().update_layout(title="Sin datos para cuadrante de consistencia")
+
+    df = laps_df.copy()
+    df["segundos"] = _laptime_segundos(df)
+    df = df[df["segundos"].notna() & (df["segundos"] > 0)]
+    if excluir_anomalias and "es_anomalia" in df.columns:
+        df = df[~df["es_anomalia"].fillna(False)]
+    if df.empty:
+        return go.Figure().update_layout(title="Sin vueltas válidas para consistencia")
+
+    col_p = "id_piloto" if "id_piloto" in df.columns else "Driver"
+    filas = []
+    for pil, grp in df.groupby(col_p):
+        if len(grp) < 3:
+            continue
+        s = grp["segundos"]
+        q1, q3 = float(s.quantile(0.25)), float(s.quantile(0.75))
+        filas.append({"Piloto": str(pil), "Mediana (s)": round(float(s.median()), 3), "IQR (s)": round(q3 - q1, 3)})
+    if not filas:
+        return go.Figure().update_layout(title="Se requieren al menos 3 vueltas por piloto")
+
+    res = pd.DataFrame(filas)
+    med_x = float(res["Mediana (s)"].median())
+    med_y = float(res["IQR (s)"].median())
+
+    fig = px.scatter(
+        res,
+        x="Mediana (s)",
+        y="IQR (s)",
+        text="Piloto",
+        title="Cuadrante de Ritmo vs. Consistencia (abajo-izquierda = más rápido y constante)",
+    )
+    fig.update_traces(
+        textposition="top center",
+        marker=dict(size=11, color="#E11D24", line=dict(color="#1C1C1C", width=1.2)),
+    )
+    fig.add_vline(x=med_x, line_dash="dot", line_color="rgba(28,28,28,0.35)")
+    fig.add_hline(y=med_y, line_dash="dot", line_color="rgba(28,28,28,0.35)")
+    fig.update_layout(
+        showlegend=False,
+        margin=dict(l=12, r=16, t=50, b=42),
+        xaxis=dict(fixedrange=True),
+        yaxis=dict(fixedrange=True),
+    )
+    return fig

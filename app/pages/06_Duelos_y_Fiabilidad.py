@@ -285,9 +285,37 @@ if df_temp is not None and not df_temp.empty:
                             )
                             estilizar_plotly_editorial(fig_v)
                             fig_v.update_layout(
-                                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title_text="")
+                                legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="left", x=0, title_text=""),
+                                margin=dict(t=50, b=75, l=12, r=16),
+                                xaxis=dict(fixedrange=True),
+                                yaxis=dict(fixedrange=True),
                             )
-                            st.plotly_chart(fig_v, width="stretch")
+                            st.plotly_chart(fig_v, width="stretch", config={"displayModeBar": False, "responsive": True})
+
+                            # Lap Chart: evolución de posición vuelta a vuelta (P1 arriba)
+                            if "position" in sub.columns:
+                                sub_pos = sub.copy()
+                                sub_pos["Posición"] = pd.to_numeric(sub_pos["position"], errors="coerce")
+                                sub_pos = sub_pos[sub_pos["Posición"].notna()]
+                                if not sub_pos.empty:
+                                    fig_pos = px.line(
+                                        sub_pos,
+                                        x="number",
+                                        y="Posición",
+                                        color="Piloto",
+                                        markers=True,
+                                        color_discrete_sequence=[MCLAREN_RED, INK_CHARCOAL],
+                                        title=f"Evolución de Posición (Lap Chart) — {gp_sel} ({anio_cargado})",
+                                        labels={"number": "Vuelta", "Posición": "Posición en pista"},
+                                    )
+                                    estilizar_plotly_editorial(fig_pos)
+                                    fig_pos.update_layout(
+                                        legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="left", x=0, title_text=""),
+                                        margin=dict(t=50, b=75, l=12, r=16),
+                                        xaxis=dict(fixedrange=True),
+                                        yaxis=dict(autorange="reversed", dtick=1, fixedrange=True),
+                                    )
+                                    st.plotly_chart(fig_pos, width="stretch", config={"displayModeBar": False, "responsive": True})
 
     with tab_fiab:
         st.subheader(f"Análisis de Fiabilidad y Causas de Abandono — Temporada {anio_cargado}")

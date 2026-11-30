@@ -5,7 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import _laptime_segundos, grafico_boxplot_ritmo, grafico_ritmo_vueltas
+from components.charts import (
+    _laptime_segundos,
+    grafico_boxplot_ritmo,
+    grafico_cuadrante_consistencia,
+    grafico_ritmo_vueltas,
+)
 
 
 def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
@@ -54,3 +59,32 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
 
     fig_box = grafico_boxplot_ritmo(df_graf, excluir_anomalias=excluir)
     st.plotly_chart(fig_box, width="stretch", config={"displayModeBar": False, "responsive": True})
+
+    # Crónica automática de Pit Wall (100% estadística)
+    if col_p in laps_df.columns:
+        df_cron = laps_df.copy()
+        df_cron["_s"] = _laptime_segundos(df_cron)
+        df_cron = df_cron[df_cron["_s"].notna() & (df_cron["_s"] > 0)]
+        if excluir and "es_anomalia" in df_cron.columns:
+            df_cron = df_cron[~df_cron["es_anomalia"].fillna(False)]
+        if not df_cron.empty:
+            vr = df_cron.loc[df_cron["_s"].idxmin()]
+            meds = df_cron.groupby(col_p)["_s"].median().sort_values()
+            iqrs = df_cron.groupby(col_p)["_s"].agg(lambda s: float(s.quantile(0.75) - s.quantile(0.25)) if len(s) >= 3 else 999.0).sort_values()
+            mejor_med_p, mejor_med_s = str(meds.index[0]), float(meds.iloc[0])
+            cons_p, cons_iqr = str(iqrs.index[0]), float(iqrs.iloc[0])
+            col_v = "numero_vuelta" if "numero_vuelta" in df_cron.columns else "LapNumber"
+            vr_v = int(vr[col_v]) if col_v in vr and pd.notna(vr[col_v]) else "?"
+            st.markdown(
+                f'<div style="background:#FFFFFF; border:1px solid rgba(28,28,28,0.14); border-left:4px solid #277B47; '
+                f'border-radius:8px; padding:12px 16px; margin:8px 0 14px 0; font-family:\'IBM Plex Mono\',monospace; font-size:0.78rem; color:#1C1C1C;">'
+                f'<strong>RESUMEN DE PIT WALL:</strong> '
+                f'Mejor ritmo mediano: <strong>{mejor_med_p}</strong> ({mejor_med_s:.3f}s) · '
+                f'Más consistente (IQR): <strong>{cons_p}</strong> ({cons_iqr:.3f}s) · '
+                f'Vuelta rápida: <strong>{vr[col_p]}</strong> V{vr_v} ({float(vr["_s"]):.3f}s)'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+    fig_quad = grafico_cuadrante_consistencia(df_graf, excluir_anomalias=excluir)
+    st.plotly_chart(fig_quad, width="stretch", config={"displayModeBar": False, "responsive": True})
