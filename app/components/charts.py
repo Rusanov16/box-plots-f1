@@ -202,3 +202,137 @@ def grafico_stints_pirelli(laps_df: pd.DataFrame) -> go.Figure:
         yaxis=dict(fixedrange=True),
     )
     return fig
+
+
+def grafico_telemetria_vuelta(
+    tel1: pd.DataFrame,
+    tel2: pd.DataFrame,
+    p1: str,
+    p2: str,
+) -> go.Figure:
+    """Compara Velocidad, Acelerador y Freno vs. progreso de vuelta (%) entre dos pilotos."""
+    from plotly.subplots import make_subplots
+
+    fig = make_subplots(
+        rows=3,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.06,
+        row_heights=[0.5, 0.25, 0.25],
+        subplot_titles=("Velocidad (km/h)", "Acelerador (%)", "Freno (%)"),
+    )
+    for tel, nombre, color in ((tel1, p1, "#E11D24"), (tel2, p2, "#1C1C1C")):
+        if tel is None or tel.empty:
+            continue
+        df = tel.reset_index(drop=True)
+        n = len(df)
+        prog = [round(100.0 * i / max(1, n - 1), 2) for i in range(n)]
+        if "speed" in df.columns:
+            fig.add_trace(
+                go.Scatter(x=prog, y=df["speed"], mode="lines", name=nombre, line=dict(color=color, width=2)),
+                row=1, col=1,
+            )
+        if "throttle" in df.columns:
+            fig.add_trace(
+                go.Scatter(x=prog, y=df["throttle"], mode="lines", name=nombre, line=dict(color=color, width=1.8), showlegend=False),
+                row=2, col=1,
+            )
+        if "brake" in df.columns:
+            fig.add_trace(
+                go.Scatter(x=prog, y=df["brake"], mode="lines", name=nombre, line=dict(color=color, width=1.8), showlegend=False),
+                row=3, col=1,
+            )
+
+    fig.update_xaxes(title_text="Progreso de vuelta (%)", row=3, col=1, fixedrange=True)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    fig.update_layout(
+        title=f"Telemetría de Vuelta Rápida: {p1} vs {p2}",
+        height=540,
+        hovermode="x unified",
+        margin=dict(l=14, r=14, t=65, b=70),
+        legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="left", x=0, title_text="", font=dict(size=11)),
+    )
+    return fig
+
+
+def grafico_boxplot_ritmo(
+    laps_df: pd.DataFrame,
+    excluir_anomalias: bool = True,
+) -> go.Figure:
+    """Diagrama de caja y bigotes (Box Plot) de distribución de ritmo por piloto."""
+    if laps_df is None or laps_df.empty:
+        return go.Figure().update_layout(title="Sin datos para distribución de ritmo")
+
+    df = laps_df.copy()
+    df["segundos"] = _laptime_segundos(df)
+    df = df[df["segundos"].notna() & (df["segundos"] > 0)]
+    if excluir_anomalias and "es_anomalia" in df.columns:
+        df = df[~df["es_anomalia"].fillna(False)]
+    if df.empty:
+        return go.Figure().update_layout(title="Sin vueltas válidas para Box Plot")
+
+    col_p = "id_piloto" if "id_piloto" in df.columns else "Driver"
+    orden = df.groupby(col_p)["segundos"].median().sort_values().index.tolist()
+    fig = px.box(
+        df,
+        x=col_p,
+        y="segundos",
+        color=col_p,
+        category_orders={col_p: orden},
+        points="outliers",
+        title="Distribución de Ritmo por Piloto (Box Plots)",
+        labels={col_p: "Piloto", "segundos": "Tiempo de vuelta (s)"},
+    )
+    fig.update_layout(
+        showlegend=False,
+        margin=dict(l=12, r=16, t=48, b=40),
+        xaxis=dict(fixedrange=True),
+        yaxis=dict(fixedrange=True),
+    )
+    return fig
+
+
+def grafico_gap_pilotos(laps_df: pd.DataFrame, p1: str, p2: str) -> go.Figure:
+    """Grafica la diferencia acumulada en segundos vuelta a vuelta entre Piloto 1 y Piloto 2."""
+    if laps_df is None or laps_df.empty:
+        return go.Figure().update_layout(title="Sin datos para calcular brecha")
+
+    col_p = "id_piloto" if "id_piloto" in laps_df.columns else "Driver"
+    col_v = "numero_vuelta" if "numero_vuelta" in laps_df.columns else "LapNumber"
+    df = laps_df[laps_df[col_p].isin([p1, p2])].copy()
+    df["_s"] = _laptime_segundos(df)
+    df = df[df["_s"].notna() & (df["_s"] > 0)]
+    if df.empty:
+        return go.Figure().update_layout(title="Sin vueltas comunes para calcular brecha")
+
+    piv = df.pivot_table(index=col_v, columns=col_p, values="_s", aggfunc="min").dropna()
+    if piv.empty or p1 not in piv.columns or p2 not in piv.columns:
+        return go.Figure().update_layout(title="Sin vueltas comunes entre ambos pilotos")
+
+    gap = (piv[p2] - piv[p1]).cumsum().reset_index(name="gap_s")
+    fig = go.Figure()
+    fig.add_hline(y=0, line_dash="dash", line_color="rgba(28,28,28,0.4)", line_width=1)
+    fig.add_trace(
+        go.Scatter(
+            x=gap[col_v],
+            y=gap["gap_s"].round(3),
+            mode="lines+markers",
+            name=f"Ventaja {p1} (>0) vs {p2} (<0)",
+            line=dict(color="#E11D24", width=2.4),
+            marker=dict(size=5),
+            fill="tozeroy",
+            fillcolor="rgba(225, 29, 36, 0.10)",
+        )
+    )
+    fig.update_layout(
+        title=f"Brecha Acumulada (Gap): {p1} vs {p2}  (+ arriba = ventaja {p1})",
+        xaxis_title="Número de vuelta",
+        yaxis_title="Diferencia acumulada (s)",
+        hovermode="x unified",
+        showlegend=False,
+        margin=dict(l=12, r=16, t=50, b=42),
+        xaxis=dict(fixedrange=True),
+        yaxis=dict(fixedrange=True),
+    )
+    return fig

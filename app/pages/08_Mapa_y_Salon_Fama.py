@@ -408,3 +408,81 @@ with tab_records:
                 f'</div>',
                 unsafe_allow_html=True,
             )
+
+    st.divider()
+    st.subheader("Récords por Escudería")
+    RECORDS_EQ = [
+        ("MÁS TÍTULOS DE CONSTRUCTORES", "16 Títulos", "Scuderia Ferrari", "1961–2008 · Único equipo presente desde 1950"),
+        ("MÁS TÍTULOS CONSECUTIVOS", "8 Seguidos", "Mercedes-AMG Petronas", "Era híbrida 2014–2021"),
+        ("MÁS VICTORIAS COMO EQUIPO", "245+ Victorias", "Scuderia Ferrari", "Líder histórico en Grandes Premios ganados"),
+        ("MÁS DOBLETES (1–2) EN 1 AÑO", "12 Dobletes", "Mercedes-AMG (2015)", "16 victorias en 19 carreras"),
+    ]
+    for i in range(0, len(RECORDS_EQ), 2):
+        cols_eq = st.columns(2)
+        for col_e, (cat, valor, titular, detalle) in zip(cols_eq, RECORDS_EQ[i : i + 2]):
+            col_e.markdown(
+                f'<div style="background:#FFFFFF; border:1px solid rgba(28,28,28,0.14); border-top:3px solid #1C1C1C; '
+                f'border-radius:8px; padding:16px 18px; margin-bottom:12px;">'
+                f'<div style="font-family:\'IBM Plex Mono\',monospace; font-size:0.7rem; color:#5A564E; letter-spacing:0.08em;">{cat}</div>'
+                f'<div style="font-family:\'Plus Jakarta Sans\',sans-serif; font-size:1.5rem; font-weight:800; color:#1C1C1C; margin:4px 0;">{valor}</div>'
+                f'<div style="font-family:\'Plus Jakarta Sans\',sans-serif; font-size:0.95rem; font-weight:700; color:#277B47;">{titular}</div>'
+                f'<div style="font-family:\'IBM Plex Mono\',monospace; font-size:0.74rem; color:#5A564E; margin-top:4px;">{detalle}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+    st.divider()
+    st.subheader("Títulos Mundiales por País y por Motorista")
+    c_pais, c_mot = st.columns(2)
+    df_paises = pd.DataFrame(
+        [
+            {"País": "Reino Unido", "Títulos": 21},
+            {"País": "Alemania", "Títulos": 12},
+            {"País": "Brasil", "Títulos": 8},
+            {"País": "Argentina", "Títulos": 5},
+            {"País": "Finlandia", "Títulos": 4},
+            {"País": "Australia", "Títulos": 4},
+            {"País": "Austria", "Títulos": 4},
+            {"País": "Francia", "Títulos": 4},
+            {"País": "Países Bajos", "Títulos": 4},
+            {"País": "Italia", "Títulos": 4},
+        ]
+    )
+    df_motores = pd.DataFrame(
+        [
+            {"Motorista": "Ferrari", "Títulos": 15},
+            {"Motorista": "Mercedes", "Títulos": 14},
+            {"Motorista": "Ford-Cosworth", "Títulos": 13},
+            {"Motorista": "Renault", "Títulos": 11},
+            {"Motorista": "Honda / RBPT", "Títulos": 9},
+            {"Motorista": "Climax", "Títulos": 4},
+            {"Motorista": "TAG-Porsche", "Títulos": 3},
+            {"Motorista": "Repco", "Títulos": 2},
+        ]
+    )
+    with c_pais:
+        fig_pa = px.bar(
+            df_paises.sort_values("Títulos"),
+            x="Títulos",
+            y="País",
+            orientation="h",
+            text="Títulos",
+            color_discrete_sequence=[MCLAREN_RED],
+            title="Campeonatos de Pilotos por País",
+        )
+        estilizar_plotly_editorial(fig_pa)
+        fig_pa.update_layout(margin=dict(t=48, b=30, l=10, r=20), xaxis=dict(fixedrange=True), yaxis=dict(fixedrange=True))
+        st.plotly_chart(fig_pa, width="stretch", config={"displayModeBar": False, "responsive": True})
+    with c_mot:
+        fig_mo = px.bar(
+            df_motores.sort_values("Títulos"),
+            x="Títulos",
+            y="Motorista",
+            orientation="h",
+            text="Títulos",
+            color_discrete_sequence=["#1C1C1C"],
+            title="Campeonatos de Pilotos por Motorista",
+        )
+        estilizar_plotly_editorial(fig_mo)
+        fig_mo.update_layout(margin=dict(t=48, b=30, l=10, r=20), xaxis=dict(fixedrange=True), yaxis=dict(fixedrange=True))
+        st.plotly_chart(fig_mo, width="stretch", config={"displayModeBar": False, "responsive": True})

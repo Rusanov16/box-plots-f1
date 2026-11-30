@@ -5,7 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import grafico_mapa_calor_circuito, grafico_ritmo_vueltas
+from components.charts import (
+    grafico_gap_pilotos,
+    grafico_mapa_calor_circuito,
+    grafico_ritmo_vueltas,
+    grafico_telemetria_vuelta,
+)
 from src.etl.openf1_service import extraer_mapa_calor_openf1
 
 
@@ -55,6 +60,10 @@ def render_comparativa_circuito(laps_df: pd.DataFrame, metadata: dict | None = N
     )
     st.plotly_chart(fig_comp, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
+    if p1 != p2:
+        fig_gap = grafico_gap_pilotos(laps_df, p1, p2)
+        st.plotly_chart(fig_gap, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+
     # 2. Mapa de Calor del Circuito (vuelta rápida de cada piloto vía OpenF1)
     session_key = (metadata or {}).get("session_key")
     if not session_key or "DriverNumber" not in laps_df.columns or "LapStartDate" not in laps_df.columns:
@@ -64,8 +73,9 @@ def render_comparativa_circuito(laps_df: pd.DataFrame, metadata: dict | None = N
         )
         return
 
-    if st.button("Generar Mapa de Calor del Circuito (Vuelta Rápida)", type="primary"):
+    if st.button("Generar Mapa de Calor y Telemetría (Vuelta Rápida)", type="primary"):
         col_m1, col_m2 = st.columns(2)
+        tels_descargadas: dict[int, pd.DataFrame] = {}
         for idx, (col_ui, piloto) in enumerate(((col_m1, p1), (col_m2, p2))):
             mejor = _mejor_vuelta_piloto(laps_df, piloto)
             if mejor is None or pd.isna(mejor.get("LapStartDate")):
@@ -82,11 +92,25 @@ def render_comparativa_circuito(laps_df: pd.DataFrame, metadata: dict | None = N
                     if tel_df is None or tel_df.empty or "x" not in tel_df.columns or "y" not in tel_df.columns:
                         col_ui.info(f"Sin coordenadas disponibles para {piloto} en esta sesión.")
                         continue
+                    tels_descargadas[idx] = tel_df
                     fig_map = grafico_mapa_calor_circuito(
                         tel_df,
                         metrica=metrica,
                         titulo=f"{piloto} — Vuelta {int(mejor['numero_vuelta'])} ({mejor['_s']:.3f}s)",
                     )
-                    col_ui.plotly_chart(fig_map, use_container_width=True, key=f"mapa_calor_{idx}_{piloto}")
+                    col_ui.plotly_chart(
+                        fig_map,
+                        use_container_width=True,
+                        key=f"mapa_calor_{idx}_{piloto}",
+                        config={"displayModeBar": False, "responsive": True},
+                    )
                 except Exception:
                     col_ui.info(f"Sin coordenadas disponibles para {piloto} en esta sesión.")
+        if tels_descargadas:
+            fig_tel = grafico_telemetria_vuelta(
+                tels_descargadas.get(0, pd.DataFrame()),
+                tels_descargadas.get(1, pd.DataFrame()),
+                p1,
+                p2,
+            )
+            st.plotly_chart(fig_tel, use_container_width=True, config={"displayModeBar": False, "responsive": True})

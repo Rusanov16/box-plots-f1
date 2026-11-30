@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import _laptime_segundos, grafico_ritmo_vueltas
+from components.charts import _laptime_segundos, grafico_boxplot_ritmo, grafico_ritmo_vueltas
 
 
 def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
@@ -51,3 +51,6 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
     df_graf = laps_df[laps_df[col_p].astype(str).isin(sel_pilotos)] if sel_pilotos and col_p in laps_df.columns else laps_df
     fig = grafico_ritmo_vueltas(df_graf, excluir_anomalias=excluir)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True})
+
+    fig_box = grafico_boxplot_ritmo(df_graf, excluir_anomalias=excluir)
+    st.plotly_chart(fig_box, width="stretch", config={"displayModeBar": False, "responsive": True})
