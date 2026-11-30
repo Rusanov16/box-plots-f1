@@ -389,7 +389,7 @@ with tab_records:
         ("MÁS POLE POSITIONS", "104 Poles", "Lewis Hamilton", "Récord absoluto a una vuelta"),
         ("MÁS VICTORIAS CONSECUTIVAS", "10 Seguidas", "Max Verstappen", "Miami 2023 – Monza 2023 (Red Bull RB19)"),
         ("GANADOR MÁS JOVEN", "18 años, 228 días", "Max Verstappen", "GP de España 2016 (Red Bull)"),
-        ("CAMPEÓN MUNDIAL MÁS JOVEN", "23 años, 134 días", "Sebastian Vettel", "Temporada 2010 (Red Bull RB6)"),
+        ("CAMPEÓN MUNDIAL MÁS JOVEN", "20 años", "Andrea Kimi Antonelli", "Temporada 2026 (Mercedes-AMG F1 W17)"),
         ("MAYOR REMONTADA A VICTORIA", "P22 → P1 (+21 pos)", "John Watson", "GP de EE. UU. Oeste 1983 (Long Beach · McLaren)"),
         ("PIT STOP MÁS RÁPIDO", "1.80 segundos", "McLaren F1 Team", "GP de Qatar 2023 (Lando Norris)"),
         ("MAYOR % VICTORIAS EN 1 TEMPORADA", "95.45% (21/22)", "Red Bull Racing (RB19)", "Temporada 2023 · Récord absoluto"),
