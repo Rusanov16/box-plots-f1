@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from components.charts import grafico_ritmo_vueltas
+from components.charts import _laptime_segundos, grafico_ritmo_vueltas
 
 
 def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
@@ -36,12 +36,11 @@ def render_resumen_sesion(laps_df: pd.DataFrame) -> None:
     col_p = "id_piloto" if "id_piloto" in laps_df.columns else "Driver"
     pilotos_disp = sorted(laps_df[col_p].dropna().astype(str).unique().tolist()) if col_p in laps_df.columns else []
     default_p = pilotos_disp[:5]
-    if col_p in laps_df.columns and "tiempo_vuelta" in laps_df.columns:
-        tmp = laps_df[[col_p, "tiempo_vuelta"]].copy()
-        tmp["_s"] = pd.to_timedelta(tmp["tiempo_vuelta"], errors="coerce").dt.total_seconds()
+    if col_p in laps_df.columns:
+        tmp = pd.DataFrame({col_p: laps_df[col_p].astype(str), "_s": _laptime_segundos(laps_df)})
         tmp = tmp[tmp["_s"].notna() & (tmp["_s"] > 0)]
         if not tmp.empty:
-            top5 = tmp.groupby(col_p)["_s"].median().sort_values().head(5).index.astype(str).tolist()
+            top5 = tmp.groupby(col_p)["_s"].median().sort_values().head(5).index.tolist()
             if top5:
                 default_p = top5
     sel_pilotos = st.multiselect(
